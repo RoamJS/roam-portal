@@ -2,9 +2,7 @@
   <div class="ras-tweet-results-container">
     <div
       ref="results"
-      v-infinite-scroll="loadMoreTweets"
-      infinite-scroll-disabled="allTweetsVisible"
-      infinite-scroll-immediate-check="false"
+      @scroll.passive="onResultsScroll"
       class="ras-results-container"
     >
       <div
@@ -49,6 +47,7 @@ import {
   getTweetResults,
   nextTweetCount,
   firstTweetCount,
+  isAtTweetListEnd,
 } from "./tweetResultPage.mjs";
 
 export default {
@@ -76,6 +75,9 @@ export default {
     },
   },
   methods: {
+    onResultsScroll({ currentTarget }) {
+      if (isAtTweetListEnd(currentTarget)) this.loadMoreTweets();
+    },
     loadMoreTweets() {
       if (this.allTweetsVisible) return;
       this.visibleCount = nextTweetCount(

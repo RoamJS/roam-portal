@@ -5,6 +5,7 @@ import {
   firstTweetCount,
   getTweetResults,
   nextTweetCount,
+  isAtTweetListEnd,
 } from "../src/components/views/tweet/tweetResultPage.mjs";
 
 test("ignore stale and incomplete results before counting or slicing tweet rows", () => {
@@ -24,4 +25,11 @@ test("add one page at a time and stop at the number of valid tweets", () => {
   assert.equal(second, 8);
   assert.equal(nextTweetCount(second, 9), 9);
   assert.equal(nextTweetCount(9, 9), 9);
+});
+
+test("page at a fractional bottom but not when a new search resets to the top", () => {
+  const pane = { scrollHeight: 293, clientHeight: 237 };
+  assert.equal(isAtTweetListEnd({ ...pane, scrollTop: 55.56 }), true);
+  assert.equal(isAtTweetListEnd({ ...pane, scrollTop: 50 }), false);
+  assert.equal(isAtTweetListEnd({ ...pane, clientHeight: 293, scrollTop: 0 }), false);
 });
