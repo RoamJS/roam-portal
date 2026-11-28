@@ -1,12 +1,12 @@
 <template>
   <div class="ras-tweet-results-container">
     <div
-      v-infinite-scroll="loadMoreTweets"
-      infinite-scroll-disabled="allTweetsVisible"
+      ref="results"
+      @scroll.passive="onResultsScroll"
       class="ras-results-container"
     >
       <div
-        v-for="(blockResult, idx) in blockResults.slice(0, visibleCount)"
+        v-for="(blockResult, idx) in tweetResults.slice(0, visibleCount)"
         :key="blockResult.blockUid"
         class="ras-result ras-tweet-container"
         @mouseover="onHoverElmIndex = idx"
@@ -25,6 +25,14 @@
           :blockUid="blockResult.blockUid"
         />
       </div>
+      <button
+        v-if="!allTweetsVisible"
+        type="button"
+        class="ras-load-more-tweets"
+        @click="loadMoreTweets"
+      >
+        Load more tweets
+      </button>
     </div>
   </div>
 </template>
@@ -35,7 +43,12 @@ import roamAdapter from "../../../adapters/roamAdapter";
 
 import TweetCard from "./TweetCard.vue";
 
-const PAGE_SIZE = 4;
+import {
+  getTweetResults,
+  nextTweetCount,
+  firstTweetCount,
+  isAtTweetListEnd,
+} from "./tweetResultPage.mjs";
 
 export default {
   name: "ras-result-tweet",
@@ -43,21 +56,34 @@ export default {
   mixins: [roamAdapter],
   props: { blockResults: Array },
   data() {
-    return { onHoverElmIndex: null, visibleCount: PAGE_SIZE };
+    return { onHoverElmIndex: null, visibleCount: firstTweetCount() };
   },
   computed: {
+    tweetResults() {
+      // The parent can still have the previous scope's results during a switch.
+      return getTweetResults(this.blockResults);
+    },
     allTweetsVisible() {
-      return this.visibleCount >= this.blockResults.length;
+      return this.visibleCount >= this.tweetResults.length;
     },
   },
   watch: {
     blockResults() {
-      this.visibleCount = PAGE_SIZE;
+      this.visibleCount = firstTweetCount();
+      this.onHoverElmIndex = null;
+      if (this.$refs.results) this.$refs.results.scrollTop = 0;
     },
   },
   methods: {
+    onResultsScroll({ currentTarget }) {
+      if (isAtTweetListEnd(currentTarget)) this.loadMoreTweets();
+    },
     loadMoreTweets() {
-      this.visibleCount += PAGE_SIZE;
+      if (this.allTweetsVisible) return;
+      this.visibleCount = nextTweetCount(
+        this.visibleCount,
+        this.tweetResults.length
+      );
     },
     navigateToPage(event, result) {
       let uid = result.isPage ? result.pageUid : result.blockUid;
@@ -91,5 +117,14 @@ export default {
 }
 .ras-tweet-container a {
   overflow-wrap: anywhere;
+}
+.ras-load-more-tweets {
+  margin: 6px 12px;
+  padding: 5px 8px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  cursor: pointer;
 }
 </style>
